@@ -40,12 +40,12 @@ function PreCampaignData.CreateParty(HostPlayerID)
 	--check if one already exists
 	--TODO: add that check
 	
-	
 	--set up the party data with the host
 	local partyUID = HTTPService:GenerateGUID()
 	PreCampaignData.PartyData[partyUID] = {}
 	PreCampaignData.PartyData[partyUID]["HostPlayer"] = HostPlayerID
 	PreCampaignData.PartyData[partyUID]["Members"] = {}
+	PreCampaignData.PartyData[partyUID]["PartyUid"] = partyUID
 	table.insert(PreCampaignData.PartyData[partyUID]["Members"], HostPlayerID)
 	PreCampaignData.AssignedParty[HostPlayerID] = partyUID
 end
@@ -100,6 +100,25 @@ function PreCampaignData.LoadDataStore(PlayerID)
 	loadedPlayerDataStore[PlayerID] = joiningPlayerDataStore
 end
 
+function PreCampaignData.inviteParty(HostPlayerId, InvitePlayerId)
+	local partyData = PreCampaignData.GetParty(HostPlayerId)
+	if HostPlayerId == partyData.HostPlayer then
+		local invitePlayer = PlayerService:GetPlayerByUserId()
+		local partyUid = partyData.PartyUid
+		game.ReplicatedStorage.RemoteEvents.partyInvite:FireClient(invitePlayer, partyUid)
+		
+		local timeInviteSent = os.clock()
+		local inviteReader
+		inviteReader = game.ReplicatedStorage.RemoteEvents.partyInvite.OnClientEvent:Connect(function(playerWhoCalled, responsePartyUid)
+			if playerWhoCalled.UserId == InvitePlayerId and responsePartyUid == partyUid then
+				PreCampaignData.PartyAdd(HostPlayerId, InvitePlayerId,)
+			elseif os.clock() - timeInviteSent > 60 then -- if invite expires. 60s probably enough.
+				inviteReader:Disconnect()
+			end
+		end)
+	end
+end
+
 function PreCampaignData.SaveDataStore(PlayerID)
 	
 	local success, result = pcall(function()
@@ -112,7 +131,7 @@ function PreCampaignData.SaveDataStore(PlayerID)
 	end
 end
 
-function teleportPlayers(playerList)
+function teleportPlayers(playerIdList)
 
 	
 	
@@ -128,17 +147,14 @@ function teleportPlayers(playerList)
 		print("reserve failed")
 	end
 	
-	local teleportingPlayerIDs = {} -- stores the player list for readycheck/loading wait for all.
+	accessCode = "TEST" --FOR DEBUGGING, REMOVE LATER
 	
 	--teleports all the players
-	for i, indivPlayer in playerList do
+	for i, userId in playerIdList do
 		--save chosen class before TP
-		PreCampaignData.SaveDataStore(indivPlayer.UserId)	
-
-		table.insert(teleportingPlayerIDs, indivPlayer.UserId) -- adds playerId to the list to send later.
-
-		--accessCode = "TEST" --FOR DEBUGGING, REMOVE LATER
-		print(indivPlayer, teleportingPlayerIDs)
+		
+		local indivPlayer = PlayerService:GetPlayerByUserId(userId)
+		PreCampaignData.SaveDataStore(userId)	
 
 		local teleportOptions = Instance.new("TeleportOptions")
 		teleportOptions.ReservedServerAccessCode = accessCode
@@ -157,9 +173,7 @@ function teleportPlayers(playerList)
 	
 	-- sends to the server a list of the players expected to join, using accessCode as the key to find it.
 	local sentData = MemoryStoreService:GetHashMap("CampaignHashMap")
-	sentData:SetAsync(accessCode, teleportingPlayerIDs, 180)
-	print(sentData)
-	
+	sentData:SetAsync(accessCode, playerIdList, 180)
 end
 
 function PreCampaignData.startCampaign(playerWhoCalled)
@@ -167,8 +181,8 @@ function PreCampaignData.startCampaign(playerWhoCalled)
 	local partyData = PreCampaignData.GetParty(playerWhoCalled.UserId)
 	if partyData["HostPlayer"] == playerWhoCalled.UserId then
 		
-		
-	
+		print(partyData)
+		teleportPlayers(partyData["Members"])
 		
 		
 		

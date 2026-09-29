@@ -1,8 +1,12 @@
 -- the more general systems to hook everything up together
 -- probably rename it to campaign systems
 local MemoryStoreService = game:GetService("MemoryStoreService")
+local CampaignHashMap = MemoryStoreService:GetHashMap("CampaignHashMap")
+
 local DataStoreService = game:GetService("DataStoreService")
 local playerDataStore = DataStoreService:GetDataStore("PlayerData")
+
+local PlayerService = game:GetService("Players")
 
 local moduleTBSystems = require(game.ServerScriptService.Modules.TBSystems)
 local moduleRestSiteSystems = require(game.ServerScriptService.Modules.RestSiteSystems)
@@ -13,8 +17,6 @@ local modulePlayerStats = require(game.ServerScriptService.Modules.playerStats)
 
 local EncounterSystems = {}
 
-EncounterSystems.PlayerList = {22078642} -- TODO: FOR TESTING THIS FOR NOW WILL HAVE SOMETHING PRESET
---EncounterSystems.PlayerList = {-1, -2}
 
 function EncounterSystems.gameLaunch()
 	
@@ -23,7 +25,7 @@ function EncounterSystems.gameLaunch()
 	moduleRouteHandler.generateRandomMap(2)
 
 	EncounterSystems.JoiningPlayersPlayerList() -- for getting the playerlist in the system for the ready check
-	wait(3) -- this is the fake ready check, so i'll add it later
+	ReadyCheck() -- this is the fake ready check, so i'll add it later
 	
 	campaignLoop()
 
@@ -77,31 +79,60 @@ function EncounterSystems.loadData(joiningPlayer)
 	end
 end
 
--- sets the player list according to the teleport data of the first player's access code
-function EncounterSystems.setPlayerList(accessCode)
-	if not EncounterSystems.PlayerList then
-		local accessCodeData = MemoryStoreService:GetHashMap("CampaignHashMap"):GetAsync(accessCode)
-		print(accessCodeData[1])
-		EncounterSystems.PlayerList = accessCodeData
-	end
-	return EncounterSystems.PlayerList
-end
 
--- FOR NEXT TIME: combine the above and below casuse yk
 
--- run once
+-- function to get the player list off of the first player that joins.
 function EncounterSystems.JoiningPlayersPlayerList()
-	game:GetService("Players").PlayerAdded:Connect(function(joiningPlayer)
-		local joinData = joiningPlayer:GetJoinData()
-		local accessCode = joinData.TeleportData
-		--accessCode = "TEST"
-		local playerList = EncounterSystems.setPlayerList(accessCode)
+	--PlayerService.PlayerAdded:Connect(function(joiningPlayer)
+		
+	local joiningPlayer = PlayerService.PlayerAdded:Wait()
+	-- sets the player list according to the teleport data of the first player's access code
+	local joinData = joiningPlayer:GetJoinData()
+	local accessCode = joinData.TeleportData
+	accessCode = "TEST" -- TODO: FOR TESTING THIS FOR NOW WILL HAVE SOMETHING PRESET
+	
+	local success, accessCodeData = pcall(function()
+		return CampaignHashMap:GetAsync(accessCode)
 	end)
-
+	if success and accessCodeData then -- if roblox has no errors, then also check if there's data set in the first place.
+		print(success, accessCodeData)
+		EncounterSystems.PlayerList = accessCodeData
+	else
+		EncounterSystems.PlayerList = {22078642} -- TODO: FOR TESTING THIS FOR NOW WILL HAVE SOMETHING PRESET
+		--EncounterSystems.PlayerList = {-1, -2}
+		warn(success, accessCodeData)
+	end
+	print(EncounterSystems.PlayerList)
 end
 
-function EncounterSystems.ReadyCheck()
+-- function to wait for all the players to ready up before continuing.
+function ReadyCheck()
+	--wait for the player list to be set
+	local function isAllLoaded()
+		local isAllLoadedBool = false
+		if EncounterSystems.PlayerList then
+			for i, userID in EncounterSystems.PlayerList do
+				if PlayerService:GetPlayerByUserId(userID) == nil then
+					isAllLoadedBool = false
+					break
+				end
+				isAllLoadedBool = true
+			end
+			print(isAllLoadedBool)
+		else
+			print("player list not found")
+		end
+		return isAllLoadedBool
+	end
 	
+	-- for every player added, do the check if they're all loaded, make sure their character is loaded first too.
+	while isAllLoaded() == false do
+		print("loop")
+		local newPlayer = PlayerService.PlayerAdded:Wait()
+		local character = newPlayer.Character or newPlayer.CharacterAdded:Wait()
+	end
+	
+	print("ALL LOADED")
 end
 
 function campaignLoop()

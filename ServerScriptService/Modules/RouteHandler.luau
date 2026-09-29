@@ -44,15 +44,15 @@ function RouteHandler.generateRandomMap(depth)
 	
 	local nodeCounter = 2 -- it's 2 cause node 1 is already made
 	local function generateRandomSubNodes(headNode, limitDepth, currentDepth)
-		print(RouteHandler.ActiveRouteMap, headNode)
+		--print(RouteHandler.ActiveRouteMap, headNode)
 		--default value for currentDepth
 		if not currentDepth then
 			currentDepth = 0
 		end
 		-- stop if depth is too far
-		print(currentDepth, limitDepth)
+		--print(currentDepth, limitDepth)
 		if currentDepth >= limitDepth then
-			print("end?")
+			--print("end?")
 			return
 		end
 		

@@ -14,3 +14,4 @@ game.ReplicatedStorage.RemoteEvents.startCampaign.OnServerEvent:Connect(function
 	
 	modulePreCampaignData.startCampaign(playerWhoCalled)
 end)
+
