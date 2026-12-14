@@ -48,6 +48,7 @@ function PreCampaignData.CreateParty(HostPlayerID)
 	PreCampaignData.PartyData[partyUID]["PartyUid"] = partyUID
 	table.insert(PreCampaignData.PartyData[partyUID]["Members"], HostPlayerID)
 	PreCampaignData.AssignedParty[HostPlayerID] = partyUID
+	PlayerService:GetPlayerByUserId(HostPlayerID).PlayerGui.PartyRoom.PartyUID.Value = partyUID --same as below in party add
 end
 
 -- adds player to the party
@@ -56,7 +57,30 @@ function PreCampaignData.PartyAdd(HostPlayerID, AddPlayerID)
 	local partyUID = PreCampaignData.AssignedParty[HostPlayerID]
 	
 	table.insert(PreCampaignData.PartyData[partyUID]["Members"], AddPlayerID)
-	PreCampaignData.AssignedParty[HostPlayerID] = partyUID
+	PreCampaignData.AssignedParty[AddPlayerID] = partyUID
+	PlayerService:GetPlayerByUserId(AddPlayerID).PlayerGui.PartyRoom.PartyUID.Value = partyUID -- TODO: might be an issue cause teleport uses the same id, and making it in clientside could let exploiters tp to other parties and stuff. eh its given in the party list too, i'll fix it later, add security measures n stuff.
+	print(PlayerService:GetPlayerByUserId(AddPlayerID).PlayerGui.PartyRoom.PartyUID.Value)
+end
+
+function PreCampaignData.PartyLeave(playerLeavingID)
+	local partyUID = PreCampaignData.AssignedParty[playerLeavingID]
+	
+	-- if the leaving player is the host then disband party
+	if PreCampaignData.PartyData[partyUID]["HostPlayer"] == playerLeavingID then
+		PreCampaignData.PartyData[partyUID] = nil
+		print("party disband")
+	else
+		PreCampaignData.PartyData[partyUID]["Members"][playerLeavingID] = nil
+	end
+	
+	print(PreCampaignData.PartyData)
+end
+
+function PreCampaignData.PartyAddByPartyId(partyUID, AddPlayerID)
+
+	print(partyUID)
+	table.insert(PreCampaignData.PartyData[partyUID]["Members"], AddPlayerID)
+	PreCampaignData.AssignedParty[AddPlayerID] = partyUID
 end
 
 function PreCampaignData.GetParty(PlayerID)
@@ -107,11 +131,11 @@ function PreCampaignData.inviteParty(HostPlayerId, InvitePlayerId)
 		local partyUid = partyData.PartyUid
 		game.ReplicatedStorage.RemoteEvents.partyInvite:FireClient(invitePlayer, partyUid)
 		
-		local timeInviteSent = os.clock()
+		local timeInviteSent = os.clock() -- NEXT
 		local inviteReader
 		inviteReader = game.ReplicatedStorage.RemoteEvents.partyInvite.OnClientEvent:Connect(function(playerWhoCalled, responsePartyUid)
 			if playerWhoCalled.UserId == InvitePlayerId and responsePartyUid == partyUid then
-				PreCampaignData.PartyAdd(HostPlayerId, InvitePlayerId,)
+				PreCampaignData.PartyAdd(HostPlayerId, InvitePlayerId)
 			elseif os.clock() - timeInviteSent > 60 then -- if invite expires. 60s probably enough.
 				inviteReader:Disconnect()
 			end
@@ -131,49 +155,39 @@ function PreCampaignData.SaveDataStore(PlayerID)
 	end
 end
 
-function teleportPlayers(playerIdList)
+function getPlayersFromParty(partyUID)
+	local partyData = PreCampaignData.PartyData[partyUID]
+	local playerIDs = partyData["Members"]
+	
+	local playerList = {}
+	
+	for i, indivPlayerId in playerIDs do
+		local indivPlayer = PlayerService:GetPlayerByUserId(indivPlayerId)
+		playerList[i] = indivPlayer
+	end
 
+	return playerList
+end
+
+function teleportPlayers(playerIdList, partyUID)
+
+	local TeleportOptions = Instance.new("TeleportOptions")
+	TeleportOptions.ReservedServerId = partyUID
+	TeleportOptions:SetTeleportData(partyUID)
+	--TeleportOptions:SetTeleportData("TEST") --FOR DEBUGGING PURPOSES
 	
+	local playerList = getPlayersFromParty(partyUID)
 	
-	-- reserves a server for the group
-	local accessCode
 	local success, result = pcall(function()
-		accessCode = TeleportService:ReserveServerAsync(110918852730713)
+		TeleportService:TeleportAsync(110918852730713, playerList, TeleportOptions)
 	end)
-	if success then
-		print("reserve success")
-	else
-		accessCode = "" -- remove later
-		print("reserve failed")
-	end
 	
-	accessCode = "TEST" --FOR DEBUGGING, REMOVE LATER
-	
-	--teleports all the players
-	for i, userId in playerIdList do
-		--save chosen class before TP
-		
-		local indivPlayer = PlayerService:GetPlayerByUserId(userId)
-		PreCampaignData.SaveDataStore(userId)	
-
-		local teleportOptions = Instance.new("TeleportOptions")
-		teleportOptions.ReservedServerAccessCode = accessCode
-		teleportOptions:SetTeleportData(accessCode)
-
-		local success, result = pcall(function()
-			TeleportService:TeleportAsync(110918852730713, indivPlayer, teleportOptions)
-		end)
-		if success then
-			print("teleport success")
-		else
-			print("teleport failed")
-			--TODO: add a teleport again attempt here, or the option to at least.
-		end
-	end
+	--TODO: potential issue with partyuid being here, since it's the same as like the teleport, ppl could use it from finding it running around clientside to teleport to other party's instances. so hope that doesnt happen lol. too lazy to fix.
 	
 	-- sends to the server a list of the players expected to join, using accessCode as the key to find it.
 	local sentData = MemoryStoreService:GetHashMap("CampaignHashMap")
-	sentData:SetAsync(accessCode, playerIdList, 180)
+	sentData:SetAsync(partyUID, playerIdList, 180)
+	--sentData:SetAsync("TEST", playerIdList, 180) --for debug, swap with above when live
 end
 
 function PreCampaignData.startCampaign(playerWhoCalled)
@@ -182,12 +196,12 @@ function PreCampaignData.startCampaign(playerWhoCalled)
 	if partyData["HostPlayer"] == playerWhoCalled.UserId then
 		
 		print(partyData)
-		teleportPlayers(partyData["Members"])
+		teleportPlayers(partyData["Members"], partyData.PartyUid)
 		
 		
-		
+	else
+		print("not party leader")
 	end
-	
 end
 
 

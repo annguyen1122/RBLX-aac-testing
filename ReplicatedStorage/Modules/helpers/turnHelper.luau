@@ -4,9 +4,13 @@ local turnHelper = {}
 function turnHelper.getAllAliveTeamUnits(desiredTeam, encounterData)
 	local thisEncounter = encounterData
 	local teamUnits = {}
-
+	
+	print(encounterData)
+	
 	if desiredTeam == "Enemyside" then
 		for teamID, unitID in thisEncounter["Teams"]["Enemyside"] do
+			print(unitID)
+			print(thisEncounter["Units"], unitID , thisEncounter["Units"][unitID], thisEncounter["Units"][unitID]["UnitData"], thisEncounter["Units"][unitID]["UnitData"]["DeathStatus"])
 			if thisEncounter["Units"][unitID]["UnitData"]["DeathStatus"] == "Alive" then
 				teamUnits[unitID] = thisEncounter["Units"][unitID]
 			end

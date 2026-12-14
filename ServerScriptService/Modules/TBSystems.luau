@@ -20,7 +20,9 @@ TBSystems.encounterData = {}
 function TBSystems.startEncounter(encounterListId)
 	
 	local baseUnits = loadEncounterBaseUnits(encounterListId)
+	print(baseUnits)
 	local encounterID = createEncounterDatabase(baseUnits)
+	print(TBSystems.encounterData[encounterID])
 	
 	local mapCategory = moduleEventsList.CombatEncounter[encounterListId].MapCategory
 	local mapName = moduleEventsList.CombatEncounter[encounterListId].MapName
@@ -90,7 +92,7 @@ function createEncounterDatabase(baseUnits)
 	local thisEncounter = TBSystems.encounterData[newUUID]
 
 	thisEncounter["Units"] = {}
-	local unitID = 0
+	local unitID = 1
 	--individual unit loop
 	-- creates copies of data for the encounter, so it doesnt affect base stats
 	for unitName, storedUnitData in baseUnits do
@@ -131,6 +133,7 @@ function TBSystems.playerTurn(encounterID, encounterUnitID)
 	
 
 	game.ReplicatedStorage.RemoteEvents.Gui.actionMenu:FireClient(thisPlayer, "openActionMenu", unitWhoseTurn.Actions, thisEncounter)
+	print(thisEncounter)
 	
 	-- TODO: need some code here to make sure the event doesnt get assigned twice so that turns dont happen twice when it loops back around
 	local playerActionMenuInput --defines variable before, so the line below can use it inside
@@ -207,11 +210,12 @@ function assignTeams(encounterID)
 	
 	for unitID, unit in thisEncounter["Units"] do
 		if unit["UnitData"]["UnitType"] == "Player" or unit["UnitData"]["UnitType"] == "FriendlyAI" then
-			thisEncounter["Teams"]["Playerside"][unitID] = unitID
+			table.insert(thisEncounter["Teams"]["Playerside"], unitID) 
 		elseif unit["UnitData"]["UnitType"] == "EnemyAI" then
-			thisEncounter["Teams"]["Enemyside"][unitID] = unitID
+			table.insert(thisEncounter["Teams"]["Enemyside"], unitID)
 		end
 	end
+	print(thisEncounter["Teams"])
 end
 
 

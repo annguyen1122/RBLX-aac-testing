@@ -6,6 +6,8 @@ local moduleActionsData = require(game.ReplicatedStorage.Modules.ReplicatedData.
 function GuiHandler.actionMenu(actionOptions, encounterData)
 	
 	
+	print(encounterData)
+	
 	local newActionGui = game.ReplicatedStorage.Gui.prototypeActionSelect:Clone()
 	
 	for actionName,actionInternalName in actionOptions do

@@ -15,3 +15,21 @@ game.ReplicatedStorage.RemoteEvents.startCampaign.OnServerEvent:Connect(function
 	modulePreCampaignData.startCampaign(playerWhoCalled)
 end)
 
+game.ReplicatedStorage.RemoteFunctions.joinParty.OnServerInvoke = (function(player, partyId)
+	
+	print(player, partyId)
+	
+	modulePreCampaignData.PartyAddByPartyId(partyId, player.UserId)
+	
+	
+end)
+
+game.ReplicatedStorage.RemoteFunctions.getAvaliableParties.OnServerInvoke = (function(player)
+	return (modulePreCampaignData.PartyData)
+end)
+
+game.ReplicatedStorage.RemoteEvents.leaveParty.OnServerEvent:Connect(function(player)
+	
+	modulePreCampaignData.PartyLeave(player.UserId)
+	
+end)

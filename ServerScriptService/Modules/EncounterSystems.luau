@@ -25,7 +25,7 @@ function EncounterSystems.gameLaunch()
 	moduleRouteHandler.generateRandomMap(2)
 
 	EncounterSystems.JoiningPlayersPlayerList() -- for getting the playerlist in the system for the ready check
-	ReadyCheck() -- this is the fake ready check, so i'll add it later
+	ReadyCheck()
 	
 	campaignLoop()
 
@@ -89,7 +89,7 @@ function EncounterSystems.JoiningPlayersPlayerList()
 	-- sets the player list according to the teleport data of the first player's access code
 	local joinData = joiningPlayer:GetJoinData()
 	local accessCode = joinData.TeleportData
-	accessCode = "TEST" -- TODO: FOR TESTING THIS FOR NOW WILL HAVE SOMETHING PRESET
+	--accessCode = "TEST" -- TODO: FOR TESTING THIS FOR NOW WILL HAVE SOMETHING PRESET, DEBUG FOR TELEPORT DATA
 	
 	local success, accessCodeData = pcall(function()
 		return CampaignHashMap:GetAsync(accessCode)
@@ -98,8 +98,8 @@ function EncounterSystems.JoiningPlayersPlayerList()
 		print(success, accessCodeData)
 		EncounterSystems.PlayerList = accessCodeData
 	else
-		EncounterSystems.PlayerList = {22078642} -- TODO: FOR TESTING THIS FOR NOW WILL HAVE SOMETHING PRESET
-		--EncounterSystems.PlayerList = {-1, -2}
+		--EncounterSystems.PlayerList = {22078642} -- TODO: FOR TESTING THIS FOR NOW WILL HAVE SOMETHING PRESET
+		--EncounterSystems.PlayerList = {-1, -2} -- DEBUG FOR MULTIPLE PLAYERS, 2, IN GAME
 		warn(success, accessCodeData)
 	end
 	print(EncounterSystems.PlayerList)
