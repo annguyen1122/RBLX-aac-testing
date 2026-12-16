@@ -16,7 +16,7 @@ classData.PlayerClasses = {
 		},
 		["BaseEquipment"] = {
 			["PrimaryWeapon"] = "LinkedSword",
-			["Inventory"] = {"DebugItem", "DebugItem", "DebugHeadArmor"}
+			["Inventory"] = {"DebugItem", "DebugItem", "DebugHeadArmor", "RedcliffShield"}
 		},
 		["ClassAbilities"] = {
 			["Debug Attack"] = "DebugAttack",
@@ -45,8 +45,24 @@ classData.PlayerClasses = {
 		["ClassAbilities"] = {
 			--["Sword Swapping"] --not implemented yet, but later add this as a special ability that lets you swap swords mid-turn. make it a quick action too, probably a low mana cost.
 		}
-	}
+	},
 	
+	["gfsg"] = {
+		["RawStats"] = {
+			["AbilityScores"] = {
+				["Strength"] = 10,
+				["Dexterity"] = 10,
+				["Constitution"] = 10,
+				["Intelligence"] = 10,
+				["Wisdom"] = 10,
+				["Charisma"] = 10
+			}
+		},
+		["BaseEquipment"] = {
+			["PrimaryWeapon"] = "LinkedSword",
+			["Inventory"] = {"DebugItem", "DebugPrimaryWeapon"}
+		},
+	}
 }
 
 

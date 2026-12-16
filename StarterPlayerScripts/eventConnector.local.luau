@@ -1,6 +1,7 @@
 --
 local moduleGuiHandler = require(game.ReplicatedStorage.Modules.Gui.GuiHandler)
 local modulePlayerLocalInventories = require(game.ReplicatedStorage.Modules.Gui.playerLocalInventories)
+local moduleMusicHandler = require(game.ReplicatedStorage.Modules.MusicHandler)
 
 game.ReplicatedStorage.RemoteEvents.Gui.actionMenu.OnClientEvent:Connect(function(request, arg1, arg2)
 	
@@ -55,4 +56,19 @@ end)
 --might need to change later when i add animations to the gui to slide and whatnot.
 game.ReplicatedStorage.RemoteEvents.Gui.campPlayerInventory.OnClientEvent:Connect(function()
 	moduleGuiHandler.openCloseCampInventory()
+end)
+
+
+
+--for songs
+game.ReplicatedStorage.RemoteEvents.ServerSignal.PlaySong.OnClientEvent:Connect(function(arg1, arg2)
+	
+	if arg1 == "PlaySong" then
+		local songName = arg2
+		moduleMusicHandler.PlaySong(songName)
+	end
+	if arg1 == "StopSong" then
+		moduleMusicHandler.StopSong()
+	end
+	
 end)

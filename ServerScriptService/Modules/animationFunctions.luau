@@ -109,5 +109,21 @@ function animationFunctions.swordDowned(animator, isMirrored)
 end
 
 
+-- no mirrored varient yet
+function animationFunctions.shieldIdle(animator, isMirrored)
+	local animation = Instance.new("Animation")
+	animation.Name = "Idle"
+	if isMirrored == true then
+		animation.AnimationId = "rbxassetid://132678272958907"
+	else
+		animation.AnimationId = "rbxassetid://132678272958907"
+	end
+
+	local animtrack = animator:LoadAnimation(animation)
+	animtrack:Play()
+
+	return animtrack
+end
+
 
 return animationFunctions

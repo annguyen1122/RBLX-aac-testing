@@ -52,6 +52,19 @@ ItemsData = {
 			["Constitution"] = 1,
 			["Armor"] = 10,
 		}
+	},
+	
+	["RedcliffShield"] = {
+		["ItemType"] = "PrimaryWeapon",
+		
+		["Animations"] = {
+			["IdleStance"] = "shieldIdle"
+		},
+		
+		["ModelData"] = {
+			["WorkspaceModel"] = game.ServerStorage.Equipment.Weapons.RedcliffShield,
+			["HoldType"] = "DualHold"
+		}
 	}
 	
 }

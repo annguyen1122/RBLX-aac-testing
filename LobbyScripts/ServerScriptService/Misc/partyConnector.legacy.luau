@@ -8,6 +8,10 @@ game.ReplicatedStorage.RemoteEvents.inputParty.OnServerEvent:Connect(function(pl
 		modulePreCampaignData.CreateParty(playerWhoCalled.UserId)
 	end
 	
+	if param1 == "ToggleFriendsOnly" then
+		local partyUID = param2
+		modulePreCampaignData.ToggleFriendsOnly(partyUID, playerWhoCalled.UserId)
+	end
 end)
 
 game.ReplicatedStorage.RemoteEvents.startCampaign.OnServerEvent:Connect(function(playerWhoCalled)
@@ -15,13 +19,10 @@ game.ReplicatedStorage.RemoteEvents.startCampaign.OnServerEvent:Connect(function
 	modulePreCampaignData.startCampaign(playerWhoCalled)
 end)
 
+-- since the first var is the player itself i dont really need a check to make sure the player is actually requesting it, cause ofc they are.
 game.ReplicatedStorage.RemoteFunctions.joinParty.OnServerInvoke = (function(player, partyId)
-	
-	print(player, partyId)
-	
-	modulePreCampaignData.PartyAddByPartyId(partyId, player.UserId)
-	
-	
+	local response = modulePreCampaignData.PartyAddByPartyId(partyId, player.UserId)
+	return response
 end)
 
 game.ReplicatedStorage.RemoteFunctions.getAvaliableParties.OnServerInvoke = (function(player)

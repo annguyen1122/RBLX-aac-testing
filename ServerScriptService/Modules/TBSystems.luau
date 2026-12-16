@@ -20,13 +20,13 @@ TBSystems.encounterData = {}
 function TBSystems.startEncounter(encounterListId)
 	
 	local baseUnits = loadEncounterBaseUnits(encounterListId)
-	print(baseUnits)
 	local encounterID = createEncounterDatabase(baseUnits)
-	print(TBSystems.encounterData[encounterID])
 	
 	local mapCategory = moduleEventsList.CombatEncounter[encounterListId].MapCategory
 	local mapName = moduleEventsList.CombatEncounter[encounterListId].MapName
 	moduleMapHandler.loadMap(mapCategory,mapName)
+	local songName = moduleEventsList.CombatEncounter[encounterListId].SongName -- TODO: we'll add a thing here later to randomize it probably
+	game.ReplicatedStorage.RemoteEvents.ServerSignal.PlaySong:FireAllClients("PlaySong",songName)
 	
 	moduleMapHandler.setPlayersCamera(TBSystems.encounterData[encounterID]["Units"])
 	createTurnOrder(encounterID)
@@ -61,7 +61,6 @@ end
 function loadPlayerGUI(encounterID)
 	local thisEncounter = TBSystems.encounterData[encounterID]
 	
-	print(thisEncounter.Teams)
 	for i, unitID in thisEncounter.Teams.Playerside do
 		local playerId = thisEncounter.Units[unitID]["UnitData"]["PlayerID"]
 		local playerInstance = PlayersService:GetPlayerByUserId(playerId)
@@ -82,7 +81,7 @@ function loadEncounterBaseUnits(encounterListId)
 		returningBaseUnits[playerID] = modulePlayerStats.GetPlayerUnitStats(playerID)
 	end
 	
-	print(returningBaseUnits)
+	--print(returningBaseUnits)
 	return returningBaseUnits
 end
 
@@ -133,7 +132,6 @@ function TBSystems.playerTurn(encounterID, encounterUnitID)
 	
 
 	game.ReplicatedStorage.RemoteEvents.Gui.actionMenu:FireClient(thisPlayer, "openActionMenu", unitWhoseTurn.Actions, thisEncounter)
-	print(thisEncounter)
 	
 	-- TODO: need some code here to make sure the event doesnt get assigned twice so that turns dont happen twice when it loops back around
 	local playerActionMenuInput --defines variable before, so the line below can use it inside
@@ -142,7 +140,7 @@ function TBSystems.playerTurn(encounterID, encounterUnitID)
 	local firedPlayer, RE_request, arg1, arg2
 	firedPlayer, RE_request, arg1, arg2 = game.ReplicatedStorage.RemoteEvents.Gui.actionMenu.OnServerEvent:Wait()
 	
-	print(firedPlayer.UserId, thisPlayer.UserId, RE_request)
+	--print(firedPlayer.UserId, thisPlayer.UserId, RE_request)
 	
 	--usually doesnt fire if things go right
 	while firedPlayer.UserId ~= thisPlayer.UserId and RE_request ~= "performAction" do -- check for if it's the same player, so multiple players don't conflict with this
@@ -215,7 +213,6 @@ function assignTeams(encounterID)
 			table.insert(thisEncounter["Teams"]["Enemyside"], unitID)
 		end
 	end
-	print(thisEncounter["Teams"])
 end
 
 
@@ -460,7 +457,6 @@ function loadSingleUnit(encounterID, unitCopy, spawnIndex, spawnPlatform, storag
 	if animationFunctionName then
 		
 		--mirror if enemy
-		print(thisEncounter["Units"][unitID]["UnitData"]["UnitType"])
 		if thisEncounter["Units"][unitID]["UnitData"]["UnitType"] == "EnemyAI" then
 			moduleAnimationFunctions[animationFunctionName](unitCopy.Humanoid.Animator, true)
 		else
@@ -471,22 +467,36 @@ function loadSingleUnit(encounterID, unitCopy, spawnIndex, spawnPlatform, storag
 	end
 	
 	-- loading equipment models if specified in unitdata
-	print(thisEncounter["Units"][unitID])
 	if thisEncounter["Units"][unitID]["Equipment"] and thisEncounter["Units"][unitID]["Equipment"]["PrimaryWeapon"] then
 		
 		-- primary weapon
 		local primaryWeaponID = thisEncounter["Units"][unitID]["Equipment"]["PrimaryWeapon"]
 		local primaryWeaponData = moduleItemsData[primaryWeaponID]
 		local primaryWeaponModelCopy, holdType = primaryWeaponData["ModelData"]["WorkspaceModel"]:Clone(), primaryWeaponData["ModelData"]["HoldType"]
-		print(primaryWeaponModelCopy)
-		primaryWeaponModelCopy.Name = holdType
-		primaryWeaponModelCopy.Parent = unitCopy
 		
-		local m6d = Instance.new("Motor6D")
-		m6d.Parent = unitCopy.Torso
-		m6d.Part0 = unitCopy.Torso
-		m6d.Part1 = primaryWeaponModelCopy
-		
+		if holdType == "DualHold" then
+			print("Doesthis")
+			local leftM6d = Instance.new("Motor6D")
+			leftM6d.Parent = unitCopy.Torso
+			leftM6d.Part0 = unitCopy.Torso
+			leftM6d.Part1 = primaryWeaponModelCopy.LeftHeld
+			
+			local rightM6d = Instance.new("Motor6D")
+			rightM6d.Parent = unitCopy.Torso
+			rightM6d.Part0 = unitCopy.Torso
+			rightM6d.Part1 = primaryWeaponModelCopy.RightHeld			
+			
+			primaryWeaponModelCopy.LeftHeld.Parent = unitCopy
+			primaryWeaponModelCopy.RightHeld.Parent = unitCopy
+		else
+			primaryWeaponModelCopy.Name = holdType
+			primaryWeaponModelCopy.Parent = unitCopy
+			
+			local m6d = Instance.new("Motor6D")
+			m6d.Parent = unitCopy.Torso
+			m6d.Part0 = unitCopy.Torso
+			m6d.Part1 = primaryWeaponModelCopy
+		end
 	else
 		warn("ERROR: Encounter unit does not have equipment data")
 	end

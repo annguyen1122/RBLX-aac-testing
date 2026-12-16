@@ -46,21 +46,34 @@ function PreCampaignData.CreateParty(HostPlayerID)
 	PreCampaignData.PartyData[partyUID]["HostPlayer"] = HostPlayerID
 	PreCampaignData.PartyData[partyUID]["Members"] = {}
 	PreCampaignData.PartyData[partyUID]["PartyUid"] = partyUID
+	PreCampaignData.PartyData[partyUID]["FriendsOnly"] = true -- TODO: because im lazy im making this default on, and toggle off when lobby created. no lobby settings menu lol. add later if you want.
 	table.insert(PreCampaignData.PartyData[partyUID]["Members"], HostPlayerID)
 	PreCampaignData.AssignedParty[HostPlayerID] = partyUID
-	PlayerService:GetPlayerByUserId(HostPlayerID).PlayerGui.PartyRoom.PartyUID.Value = partyUID --same as below in party add
+	local hostPlayer = PlayerService:GetPlayerByUserId(HostPlayerID)
+	hostPlayer.PlayerGui.PartyRoom.Frame.Frame.Visible = true
+	hostPlayer.PlayerGui.PartyRoom.Frame.StartCampaign.Visible = true
+	hostPlayer.PlayerGui.PartyRoom.PartyUID.Value = partyUID --same as below in party add
+	refreshGUIForAllPartyMembers(partyUID)
+end
+
+function refreshGUIForAllPartyMembers(partyUID)
+	local partyMembers = getPlayersFromParty(partyUID)
+	print(partyMembers)
+	for i, member in partyMembers do
+		game.ReplicatedStorage.RemoteEvents.toClient.refreshGUI:FireClient(member)
+	end
 end
 
 -- adds player to the party
 -- TODO: add a check later to make sure the host is inviting, etc. cause if not there'd potentially a bug of joining a different party after sending out an invite and then the invite leads to the new party. not a high priority for me tho.
-function PreCampaignData.PartyAdd(HostPlayerID, AddPlayerID)
-	local partyUID = PreCampaignData.AssignedParty[HostPlayerID]
+--function PreCampaignData.PartyAdd(HostPlayerID, AddPlayerID)
+--	local partyUID = PreCampaignData.AssignedParty[HostPlayerID]
 	
-	table.insert(PreCampaignData.PartyData[partyUID]["Members"], AddPlayerID)
-	PreCampaignData.AssignedParty[AddPlayerID] = partyUID
-	PlayerService:GetPlayerByUserId(AddPlayerID).PlayerGui.PartyRoom.PartyUID.Value = partyUID -- TODO: might be an issue cause teleport uses the same id, and making it in clientside could let exploiters tp to other parties and stuff. eh its given in the party list too, i'll fix it later, add security measures n stuff.
-	print(PlayerService:GetPlayerByUserId(AddPlayerID).PlayerGui.PartyRoom.PartyUID.Value)
-end
+--	table.insert(PreCampaignData.PartyData[partyUID]["Members"], AddPlayerID)
+--	PreCampaignData.AssignedParty[AddPlayerID] = partyUID
+--	PlayerService:GetPlayerByUserId(AddPlayerID).PlayerGui.PartyRoom.PartyUID.Value = partyUID -- TODO: might be an issue cause teleport uses the same id, and making it in clientside could let exploiters tp to other parties and stuff. eh its given in the party list too, i'll fix it later, add security measures n stuff.
+--	refreshGUIForAllPartyMembers(partyUID)
+--end
 
 function PreCampaignData.PartyLeave(playerLeavingID)
 	local partyUID = PreCampaignData.AssignedParty[playerLeavingID]
@@ -69,18 +82,56 @@ function PreCampaignData.PartyLeave(playerLeavingID)
 	if PreCampaignData.PartyData[partyUID]["HostPlayer"] == playerLeavingID then
 		PreCampaignData.PartyData[partyUID] = nil
 		print("party disband")
+		-- TODO: add some code to make everyone go back to lobby when party disbanded
 	else
-		PreCampaignData.PartyData[partyUID]["Members"][playerLeavingID] = nil
+		table.remove(PreCampaignData.PartyData[partyUID]["Members"], table.find(PreCampaignData.PartyData[partyUID]["Members"], playerLeavingID)) -- two functions into one line, just find the leaving player in the members list, then remove at that index, cause APPARENTLY LUA CANT DO IT. yeah. find index then remove basically.
+		--PreCampaignData.PartyData[partyUID]["Members"][playerLeavingID] = nil
+		print("partyleft")
 	end
 	
+	refreshGUIForAllPartyMembers(partyUID)
 	print(PreCampaignData.PartyData)
 end
 
+--returns whether joining the party was successful
 function PreCampaignData.PartyAddByPartyId(partyUID, AddPlayerID)
 
+	local partyData = PreCampaignData.PartyData[partyUID]
+	local joiningPlayer = PlayerService:GetPlayerByUserId(AddPlayerID)
+
+	-- if the party is friends only, and the player is not friends with them, end the function. i mean return.
+	local hostPlayerId = partyData["HostPlayer"]
+	if partyData["FriendsOnly"] and not joiningPlayer:IsFriendsWithAsync(hostPlayerId) then
+		print("not friends with")
+		return false -- TODO: probably add a reason to it later, so ppl know why joining failed. 
+	end
+	--TODO: add a player cap for party size here. this seems like a good spot to put it. 
+
+	--if the flag above isnt raised, add to party as usual.
 	print(partyUID)
 	table.insert(PreCampaignData.PartyData[partyUID]["Members"], AddPlayerID)
 	PreCampaignData.AssignedParty[AddPlayerID] = partyUID
+	
+	
+	joiningPlayer.PlayerGui.PartyRoom.PartyUID.Value = partyUID --same as above in create party. -- TODO probably move this later to be its own seperate function so there's not two identical joins, one for create party and one for party add, combine them. will fix some issues later on in development, cause i just had an issue come up because of this.
+	refreshGUIForAllPartyMembers(partyUID)
+	return true
+end
+
+function PreCampaignData.ToggleFriendsOnly(partyUID, callingPlayerID)
+	local partyData = PreCampaignData.PartyData[partyUID]
+	local hostPlayerUID = partyData["HostPlayer"]
+	
+	if callingPlayerID == hostPlayerUID then
+		if partyData["FriendsOnly"] == false then
+			partyData["FriendsOnly"] = true
+		elseif partyData["FriendsOnly"] == true then
+			partyData["FriendsOnly"] = false
+		end
+		local callingPlayer = PlayerService:GetPlayerByUserId(callingPlayerID)
+		game.ReplicatedStorage.RemoteEvents.toClient.refreshGUI:FireClient(callingPlayer)
+	end
+	print(partyData["FriendsOnly"])
 end
 
 function PreCampaignData.GetParty(PlayerID)
@@ -124,24 +175,24 @@ function PreCampaignData.LoadDataStore(PlayerID)
 	loadedPlayerDataStore[PlayerID] = joiningPlayerDataStore
 end
 
-function PreCampaignData.inviteParty(HostPlayerId, InvitePlayerId)
-	local partyData = PreCampaignData.GetParty(HostPlayerId)
-	if HostPlayerId == partyData.HostPlayer then
-		local invitePlayer = PlayerService:GetPlayerByUserId()
-		local partyUid = partyData.PartyUid
-		game.ReplicatedStorage.RemoteEvents.partyInvite:FireClient(invitePlayer, partyUid)
+--function PreCampaignData.inviteParty(HostPlayerId, InvitePlayerId)
+--	local partyData = PreCampaignData.GetParty(HostPlayerId)
+--	if HostPlayerId == partyData.HostPlayer then
+--		local invitePlayer = PlayerService:GetPlayerByUserId()
+--		local partyUid = partyData.PartyUid
+--		game.ReplicatedStorage.RemoteEvents.partyInvite:FireClient(invitePlayer, partyUid)
 		
-		local timeInviteSent = os.clock() -- NEXT
-		local inviteReader
-		inviteReader = game.ReplicatedStorage.RemoteEvents.partyInvite.OnClientEvent:Connect(function(playerWhoCalled, responsePartyUid)
-			if playerWhoCalled.UserId == InvitePlayerId and responsePartyUid == partyUid then
-				PreCampaignData.PartyAdd(HostPlayerId, InvitePlayerId)
-			elseif os.clock() - timeInviteSent > 60 then -- if invite expires. 60s probably enough.
-				inviteReader:Disconnect()
-			end
-		end)
-	end
-end
+--		local timeInviteSent = os.clock() -- NEXT
+--		local inviteReader
+--		inviteReader = game.ReplicatedStorage.RemoteEvents.partyInvite.OnClientEvent:Connect(function(playerWhoCalled, responsePartyUid) -- TODO: add some check to make sure people dont join private lobbies without permmission, i.e exploiters
+--			if playerWhoCalled.UserId == InvitePlayerId and responsePartyUid == partyUid then
+--				PreCampaignData.PartyAdd(HostPlayerId, InvitePlayerId)
+--			elseif os.clock() - timeInviteSent > 60 then -- if invite expires. 60s probably enough.
+--				inviteReader:Disconnect()
+--			end
+--		end)
+--	end
+--end
 
 function PreCampaignData.SaveDataStore(PlayerID)
 	
@@ -195,9 +246,8 @@ function PreCampaignData.startCampaign(playerWhoCalled)
 	local partyData = PreCampaignData.GetParty(playerWhoCalled.UserId)
 	if partyData["HostPlayer"] == playerWhoCalled.UserId then
 		
-		print(partyData)
-		teleportPlayers(partyData["Members"], partyData.PartyUid)
 		
+		teleportPlayers(partyData["Members"], partyData.PartyUid)
 		
 	else
 		print("not party leader")

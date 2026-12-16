@@ -93,6 +93,7 @@ function playerStats.AssignClassStats(PlayerID, Class)
 		table.insert(thisPlayerStats["Inventory"], v)
 	end
 	
+	print(thisPlayerStats)
 end
 
 -- updates all the player stats and calculates them based off the factors n stuff.

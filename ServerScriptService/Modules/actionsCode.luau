@@ -7,7 +7,6 @@ local actionsCode = {}
 function dealDamage(attackerData, defenderData, baseDamage)
 	
 	local strengthMult = (attackerData["AbilityScores"]["Strength"] * 0.1)
-	print(defenderData)
 	-- if have armor use but if not default to 1 mult
 	local armorMult
 	if defenderData["DamageCalcStats"] and defenderData["DamageCalcStats"]["Armor"] then
@@ -43,7 +42,6 @@ end
 function actionsCode.debugInstantKill(encounterID, attackerData, defenderData)
 	
 	--attack intended to test debugging
-	-- supposed to do the base damage to the defender based off attacker's stats.
 	local baseDamage = 999
 
 	local damageDealt = dealDamage(attackerData,defenderData,baseDamage)

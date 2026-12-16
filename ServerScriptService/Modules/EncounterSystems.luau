@@ -23,9 +23,9 @@ function EncounterSystems.gameLaunch()
 	--moduleRouteHandler.SetMapDebugDefault()
 	
 	moduleRouteHandler.generateRandomMap(2)
-
 	EncounterSystems.JoiningPlayersPlayerList() -- for getting the playerlist in the system for the ready check
-	ReadyCheck()
+	LoadedCheck() -- wait for all players expected to join
+	loadAllPlayerData() -- loads the data of the expected players
 	
 	campaignLoop()
 
@@ -99,14 +99,14 @@ function EncounterSystems.JoiningPlayersPlayerList()
 		EncounterSystems.PlayerList = accessCodeData
 	else
 		--EncounterSystems.PlayerList = {22078642} -- TODO: FOR TESTING THIS FOR NOW WILL HAVE SOMETHING PRESET
-		--EncounterSystems.PlayerList = {-1, -2} -- DEBUG FOR MULTIPLE PLAYERS, 2, IN GAME
+		EncounterSystems.PlayerList = {-1, -2, -3, -4} -- DEBUG FOR MULTIPLE PLAYERS, 2, IN GAME
 		warn(success, accessCodeData)
 	end
-	print(EncounterSystems.PlayerList)
+	--print(EncounterSystems.PlayerList)
 end
 
 -- function to wait for all the players to ready up before continuing.
-function ReadyCheck()
+function LoadedCheck()
 	--wait for the player list to be set
 	local function isAllLoaded()
 		local isAllLoadedBool = false
@@ -118,7 +118,7 @@ function ReadyCheck()
 				end
 				isAllLoadedBool = true
 			end
-			print(isAllLoadedBool)
+			--print(isAllLoadedBool)
 		else
 			print("player list not found")
 		end
@@ -131,8 +131,13 @@ function ReadyCheck()
 		local newPlayer = PlayerService.PlayerAdded:Wait()
 		local character = newPlayer.Character or newPlayer.CharacterAdded:Wait()
 	end
-	
-	print("ALL LOADED")
+	--print("ALL LOADED")
+end
+
+function loadAllPlayerData()
+	for i, playerId in EncounterSystems.PlayerList do
+		EncounterSystems.loadData(PlayerService:GetPlayerByUserId(playerId))
+	end
 end
 
 function campaignLoop()
@@ -159,6 +164,11 @@ end
 
 function restSite()
 	moduleRestSiteSystems.loadRestSiteMapAllPlayers()
+	loadRestSiteCharModels()
+	for playerID, playerData in modulePlayerStats.SavedPlayerStats do
+		modulePlayerStats.updatePlayerInventory(playerID)
+	end
+	game.ReplicatedStorage.RemoteEvents.ServerSignal.PlaySong:FireAllClients("PlaySong","QuietGlade") -- optional, but if issues arise, maybe make it so the song only plays for people in game
 	-- wait for all players ready -- need to actually test this lol
 	local playersReady = false
 	local readyList = {}
@@ -182,6 +192,58 @@ function restSite()
 	local returnRouteOption = displayRouteOptions()
 	
 	return returnRouteOption
+end
+
+function loadRestSiteCharModels()
+	
+	local unitsStorage = game.Workspace:FindFirstChild("RestSiteChars")
+	local playerSpawn = game.Workspace.combatPlate.basePlate.playerLine
+
+	local restSiteModel = game.Workspace.CurrentMap:FindFirstChildWhichIsA("Model")
+	
+	local restPointsContainer = restSiteModel.CharacterSpawns.reference
+	
+	for i, playerId in EncounterSystems.PlayerList do
+		local thisPlayer = PlayerService:GetPlayerByUserId(playerId)
+		
+		local playerCopy = game.ServerStorage.Models.UnitModels.placeholderUnit:Clone()
+		local humanoidDescription = thisPlayer.Character.Humanoid:GetAppliedDescription()
+		playerCopy.Parent = unitsStorage
+		playerCopy.Humanoid:ApplyDescriptionAsync(humanoidDescription)
+		
+		local chosenRestPoint
+		
+		local playerClass = modulePlayerStats.SavedPlayerStats[playerId]["Class"]
+		
+		if playerCopy == "Blademaster" and restPointsContainer.Blademaster and restPointsContainer.Blademaster.Used == false then
+			restPointsContainer.Blademaster.Used = true
+			chosenRestPoint = restPointsContainer.Blademaster
+		else
+			--skims through all the rest points until it finds one not being used. use that
+			print(restPointsContainer.DefaultRests:GetChildren())
+			for i, defaultRestPoint in restPointsContainer.DefaultRests:GetChildren() do
+				print(defaultRestPoint, defaultRestPoint.Used)
+				if defaultRestPoint.Used.Value == false then
+					defaultRestPoint.Used.Value = true
+					chosenRestPoint = defaultRestPoint
+					break
+				end
+			end
+		end
+		
+		playerCopy:PivotTo(chosenRestPoint.WorldCFrame * CFrame.Angles(0, math.rad(270), 0))
+		playerCopy.HumanoidRootPart.Anchored = true
+		
+		local animator = playerCopy.Humanoid.Animator
+		local animation = Instance.new("Animation")
+		animation.Name = "Idle"
+		animation.AnimationId = chosenRestPoint.AnimationId.Value
+
+		local animtrack = animator:LoadAnimation(animation)
+		animtrack:Play()
+		
+		
+	end
 end
 
 function displayRouteOptions()

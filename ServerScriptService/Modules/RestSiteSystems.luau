@@ -20,9 +20,6 @@ end
 
 function RestSiteSystems.loadRestSiteMapAllPlayers()
 	setAllPlayersCamera()
-	for playerID, playerData in modulePlayerStats.SavedPlayerStats do
-		modulePlayerStats.updatePlayerInventory(playerID)
-	end
 	moduleMapHandler.loadMap("RestSite", "CrossroadsRestSite")
 end
 

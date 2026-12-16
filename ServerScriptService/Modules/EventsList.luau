@@ -15,6 +15,9 @@ EventsList.CombatEncounter = {
 		["MapCategory"] = "Crossroads",
 		["MapName"] = nil, --specify for specific maps
 		
+		["SongCategory"] = nil,
+		["SongName"] = "ScarletForest",
+		
 		["EnemyUnits"] = {
 			["LinkedSword1"] = {
 				["SideType"] = "Enemies",
