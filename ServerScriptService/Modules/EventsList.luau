@@ -34,6 +34,10 @@ EventsList.CombatEncounter = {
 			["ZERAT"] = {
 				["SideType"] = "Enemies",
 				["UnitID"] = "Rat",
+			},
+			["TrowelTest"] = {
+				["SideType"] = "Enemies",
+				["UnitID"] = "Trowel"
 			}
 		}
 		

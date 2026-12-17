@@ -5,6 +5,7 @@ local enemyAI = {}
 -- needs code later for handling ally options
 function enemyAI.randomChoice(potentialActions, enemyOptions)
 	
+	print(potentialActions)
 	
 	local actionListWithKeyOnName = {} -- list with numberical keys to the actionName of potential actions
 	local key = 1
@@ -27,6 +28,8 @@ function enemyAI.randomChoice(potentialActions, enemyOptions)
 	end
 	
 	local enemyAction = {actionListWithKeyOnName[math.random(1, #actionListWithKeyOnName)],enemyOptionsWithKeyOnName[math.random(1, #enemyOptionsWithKeyOnName)], }
+	
+	print(enemyAction)
 	
 	return enemyAction
 	

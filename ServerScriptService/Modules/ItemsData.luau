@@ -65,6 +65,19 @@ ItemsData = {
 			["WorkspaceModel"] = game.ServerStorage.Equipment.Weapons.RedcliffShield,
 			["HoldType"] = "DualHold"
 		}
+	},
+	["Trowel"] = {
+		["ItemType"] = "PrimaryWeapon",
+		
+		["Animations"] = {
+			["IdleStance"] = "trowelIdle"
+		},
+		
+		["ModelData"] = {
+			["WorkspaceModel"] = game.ServerStorage.Equipment.Weapons.Trowel,
+			["HoldType"] = "RightHeld"
+		},
+		
 	}
 	
 }

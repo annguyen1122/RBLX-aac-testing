@@ -6,7 +6,7 @@ local moduleActionsData = require(game.ReplicatedStorage.Modules.ReplicatedData.
 function GuiHandler.actionMenu(actionOptions, encounterData)
 	
 	
-	--print(encounterData)
+	print(encounterData)
 	
 	local newActionGui = game.ReplicatedStorage.Gui.prototypeActionSelect:Clone()
 	
@@ -23,6 +23,7 @@ function GuiHandler.actionMenu(actionOptions, encounterData)
 				local targetOptions
 				if moduleActionsData.generalActions[actionInternalName]["actionTargeting"] == "enemyTargeting" then
 					targetOptions = moduleTurnHelper.getAllAliveTeamUnits("Enemyside", encounterData)
+					print(targetOptions)
 				end
 				openSubmenuTargeting(targetOptions, actionInternalName)
 				openHighlightTargeting(targetOptions, actionInternalName)

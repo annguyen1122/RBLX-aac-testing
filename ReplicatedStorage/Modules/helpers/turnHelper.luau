@@ -1,9 +1,11 @@
 local turnHelper = {}
 
---find a way to put this so its not copied everywhere, maybe a modulescript somewhere
+--TODO: find a way to put this so its not copied everywhere, maybe a modulescript somewhere
 function turnHelper.getAllAliveTeamUnits(desiredTeam, encounterData)
 	local thisEncounter = encounterData
 	local teamUnits = {}
+	
+	--print(thisEncounter)
 	
 	if desiredTeam == "Enemyside" then
 		for teamID, unitID in thisEncounter["Teams"]["Enemyside"] do
@@ -18,7 +20,7 @@ function turnHelper.getAllAliveTeamUnits(desiredTeam, encounterData)
 			end
 		end
 	end
-
+	
 	return teamUnits
 end
 

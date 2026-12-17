@@ -34,9 +34,9 @@ function TBSystems.startEncounter(encounterListId)
 	summonUnits(encounterID) -- do after teams are assigned
 	loadPlayerGUI(encounterID)
 	
+	--print(TBSystems.encounterData[encounterID])
+	
 	turnLoop(encounterID)
-
-	print(TBSystems.encounterData[encounterID])
 
 	local isVictory = endEncounter(encounterID)
 	print("ENCOUNTER END")
@@ -48,10 +48,10 @@ function turnLoop(encounterID)
 	
 	local isEnd = false
 	while isEnd == false do
-		wait(0.5) -- TODO: remove later when more stable, safeguard just incase of infinite loops.
-		isEnd = checkVictory(encounterID)
+		wait(0.5) -- TODO: remove later when more stable, safeguard just incase of infinite loops. -- new note: remove this when you add a turn transition.
 		
 		--after death check, check if encounter ended
+		isEnd = checkVictory(encounterID)
 		if isEnd == false then
 			beginNextTurn(encounterID)
 		end
@@ -104,17 +104,32 @@ function createEncounterDatabase(baseUnits)
 		
 		-- replacement for the other copy system, with also expected categories so i can catch when there's a missing or extra category
 		local expectedCategories = {"UnitData", "Stats", "Actions", "Animations", "Equipment", "AbilityScores", "DamageCalcStats"}	
-		for i, v in expectedCategories do
-			newUnitData[v] = {}
-			if storedUnitData[v] then
-				for j, k in storedUnitData[v] do
-					newUnitData[v][j] = k
+		
+		local expectedUnitData = {}
+		for i, category in expectedCategories do
+			newUnitData[category] = {}
+			if storedUnitData[category] then
+				for j, k in storedUnitData[category] do
+					newUnitData[category][j] = k
 				end
 			else
-				warn("ERROR: Base unit does not have ", v, " data.") -- TODO: later figure out exceptions instead of this faulty print statement
+				warn("ERROR: Base unit ", unitName," does not have ", category, " data.") -- TODO: later figure out exceptions instead of this faulty print statement
 			end
 		end
-			
+		
+		--bodged
+		--["UnitType"]
+		--["EnemyAI"]
+		--["Model"]
+		-- and "WorkspaceInstance"
+		if not storedUnitData["UnitData"]["DeathStatus"] then
+			warn("Error: Default death status missing for ", unitName, ", falling back to alive.") -- TODO: fix this, make alive the default and not make it a unit setting. cause when would you ever have a unit be dead when spawning?
+			newUnitData["UnitData"]["DeathStatus"] = "Alive"
+		end
+		if not storedUnitData["UnitData"]["UnitName"] then
+			warn("Error: Default name missing for ", unitName, ", falling back to 'MissingName'.") -- TODO: combine these two, make it like better. similar to the thing above.
+			newUnitData["UnitData"]["UnitName"] = "MissingName"
+		end	
 		--to have a serial unitID so identical unit types dont overlap with each other
 		unitID += 1
 	end
@@ -134,7 +149,7 @@ function TBSystems.playerTurn(encounterID, encounterUnitID)
 	game.ReplicatedStorage.RemoteEvents.Gui.actionMenu:FireClient(thisPlayer, "openActionMenu", unitWhoseTurn.Actions, thisEncounter)
 	
 	-- TODO: need some code here to make sure the event doesnt get assigned twice so that turns dont happen twice when it loops back around
-	local playerActionMenuInput --defines variable before, so the line below can use it inside
+	--local playerActionMenuInput --defines variable before, so the line below can use it inside -- i think this is not needed anymore, delete later if it doesnt cause any issues.
 	
 	
 	local firedPlayer, RE_request, arg1, arg2
@@ -176,6 +191,10 @@ function enemyTurn(encounterID, encounterUnitID)
 	local unitWhoseTurn = thisEncounter["Units"][encounterUnitID]
 	
 	local enemyAIType = unitWhoseTurn["UnitData"]["EnemyAI"]
+	if enemyAIType == nil then
+		warn("ERROR: Enemy AI type missing for ", unitWhoseTurn, ", falling back to random.")
+		enemyAIType = "randomChoice"
+	end --TODO: probably combine all these fallback into one function, there's a couple. look up the 'warn' in the search all for all of them. combine them n all
 	
 	--local enemyOptions = getValidTargets(encounterID, encounterUnitID, )
 	
@@ -187,6 +206,9 @@ function enemyTurn(encounterID, encounterUnitID)
 	local actionInternalName = enemyAction[1]
 	local enemyTargetID = enemyAction[2]
 
+	print(enemyAction)
+	print(actionInternalName)
+	
 	local actionFunction = moduleActionsData["generalActions"][actionInternalName]["actionFunction"]
 	
 	--print(actionFunction, encounterID, unitWhoseTurn, thisEncounter["Units"][enemyTargetID])
@@ -279,7 +301,7 @@ function beginNextTurn(encounterID)
 		elseif unitWhoseTurn["UnitData"]["UnitType"] == "FriendlyAI" then
 			print("unimplemented")
 		else
-			error("Invalid Unit Type")
+			error("ERROR: Invalid Unit Type / Missing Unit Type") -- can't really make a fallback for this, cause i can't just guess what side they're supposed to be on.
 		end
 	end
 end
@@ -423,10 +445,16 @@ function loadingEnemyUnits(encounterID)
 	for nameUnitID, unitID in thisEncounter["Teams"]["Enemyside"] do
 		local thisUnit = thisEncounter["Units"][unitID]
 		if thisEncounter["Units"][unitID]["UnitData"]["UnitType"] == "EnemyAI" then
-			local unitModel = game.ServerStorage.Models.UnitModels:FindFirstChild(thisUnit["UnitData"]["Model"])
+			local unitModel
+			local modelReference = thisUnit["UnitData"]["Model"] 
+			if modelReference == nil then
+				warn("ERROR: Unit Model Missing for ", thisUnit, ", using TestUnit model as fallback.")
+				modelReference = "TestUnit"
+			end
+			unitModel = game.ServerStorage.Models.UnitModels:FindFirstChild(modelReference)
 			if not unitModel then
-				warn("ERROR: Unit Model Missing")
-				continue -- TODO: add a fallback unit model
+				warn("ERROR: Unit Model Missing, using TestUnit model as fallback.")
+				unitModel = game.ServerStorage.Models.UnitModels:FindFirstChild("TestUnit")
 			end
 			local physicalUnit = unitModel:Clone()
 

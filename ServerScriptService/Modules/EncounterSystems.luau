@@ -98,9 +98,9 @@ function EncounterSystems.JoiningPlayersPlayerList()
 		print(success, accessCodeData)
 		EncounterSystems.PlayerList = accessCodeData
 	else
-		--EncounterSystems.PlayerList = {22078642} -- TODO: FOR TESTING THIS FOR NOW WILL HAVE SOMETHING PRESET
-		EncounterSystems.PlayerList = {-1, -2, -3, -4} -- DEBUG FOR MULTIPLE PLAYERS, 2, IN GAME
-		warn(success, accessCodeData)
+		EncounterSystems.PlayerList = {22078642} -- TODO: FOR TESTING THIS FOR NOW WILL HAVE SOMETHING PRESET
+		--EncounterSystems.PlayerList = {-1, -2, -3, -4} -- DEBUG FOR MULTIPLE PLAYERS, 2, IN GAME
+		warn("ERROR: could not access the joining player list.", success, accessCodeData)
 	end
 	--print(EncounterSystems.PlayerList)
 end
@@ -191,6 +191,8 @@ function restSite()
 	
 	local returnRouteOption = displayRouteOptions()
 	
+	clearRestSiteChars() -- clears loaded chars
+	
 	return returnRouteOption
 end
 
@@ -207,7 +209,7 @@ function loadRestSiteCharModels()
 		local thisPlayer = PlayerService:GetPlayerByUserId(playerId)
 		
 		local playerCopy = game.ServerStorage.Models.UnitModels.placeholderUnit:Clone()
-		local humanoidDescription = thisPlayer.Character.Humanoid:GetAppliedDescription()
+		local humanoidDescription = thisPlayer.Character.Humanoid:GetAppliedDescription() --TODO: fix the bug here where the description is bugged into a black silhouette
 		playerCopy.Parent = unitsStorage
 		playerCopy.Humanoid:ApplyDescriptionAsync(humanoidDescription)
 		
@@ -244,6 +246,16 @@ function loadRestSiteCharModels()
 		
 		
 	end
+end
+
+function clearRestSiteChars()
+	
+	local restSiteChars = game.Workspace.RestSiteChars
+	
+	for i, chars in restSiteChars:GetChildren() do
+		chars:Destroy()
+	end
+	
 end
 
 function displayRouteOptions()
